@@ -1,0 +1,43 @@
+# HockeyMatch (version web)
+
+Version web (PWA) de HockeyMatchManager. Étape 2 : tout fonctionne sur l'appareil, sans serveur.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Page unique de l'appli |
+| `model.js` | Données et logique de match (traduction de `SDModels.swift` et `MatchHelpers.swift`) |
+| `app.js` | Écrans Matchs, Nouveau match, Match en direct et feuilles (buteur, PC, stroke, carton, timeline, rapport) |
+| `styles.css` | Mise en page |
+| `manifest.webmanifest`, `icons/` | Installation sur l'écran d'accueil |
+| `sw.js` | Fonctionnement hors ligne |
+
+## Tester sur ton Mac
+
+Le service worker ne marche pas en ouvrant `index.html` par double-clic. Lance un petit serveur dans le dossier :
+
+```
+cd chemin/vers/hmm-web
+python3 -m http.server 8000
+```
+
+Puis ouvre http://localhost:8000 dans Safari.
+
+## Mettre en ligne sur GitHub Pages
+
+1. Crée un dépôt sur github.com (par exemple `hockeymatch`).
+2. Dépose tous les fichiers de ce dossier à la racine du dépôt (bouton « Add file » puis « Upload files »).
+3. Dans le dépôt : Settings, puis Pages, puis « Deploy from a branch », branche `main`, dossier `/ (root)`.
+4. Après une minute, l'appli est en ligne à `https://<ton-compte>.github.io/hockeymatch/`.
+5. Sur l'iPhone, ouvre cette adresse dans Safari, puis Partager, puis « Sur l'écran d'accueil ».
+
+À chaque nouvelle version : change `CACHE` dans `sw.js` (`hmm-v1` devient `hmm-v2`), sinon les téléphones gardent l'ancienne version.
+
+## Limites connues (web)
+
+- Pas de Live Activity ni de Dynamic Island.
+- Écran verrouillé : le chrono reste juste (calculé depuis l'heure de départ), mais l'alerte sonore de fin de période ne joue qu'au retour dans l'appli.
+- L'appli demande à garder l'écran allumé pendant un match (si le navigateur le permet).
+- Le son ne fonctionne qu'après un premier tap dans l'appli.
+- Données stockées dans le navigateur. Safari peut effacer les données d'un site non installé après 7 jours sans visite : installe l'appli sur l'écran d'accueil.
