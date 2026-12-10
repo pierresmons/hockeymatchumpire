@@ -3,6 +3,7 @@
 // Équivalent de MatchesHomeView, NewMatchView, LiveMatchView et des sheets associées.
 
 import * as M from './model.js';
+import * as Sync from './sync.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet');
@@ -30,6 +31,13 @@ function save() {
   if (!M.saveMatches(matches)) toast('Erreur de sauvegarde sur cet appareil');
 }
 
+/// Enregistre une modification d'un match : sur le téléphone, puis en ligne (si connecté).
+function commit(m) {
+  m.updatedAt = Date.now();
+  save();
+  Sync.matchChanged(m);
+}
+
 function currentMatch() {
   return ui.route.view === 'live' ? matches.find((m) => m.id === ui.route.id) : null;
 }
@@ -47,6 +55,7 @@ const ICON = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
   trash: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>',
+  user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   flag: '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg>',
 };
 
@@ -119,6 +128,7 @@ function parseRoute() {
   const h = location.hash || '#/';
   if (h.startsWith('#/match/')) return { view: 'live', id: decodeURIComponent(h.slice(8)) };
   if (h === '#/new') return { view: 'new' };
+  if (h === '#/compte') return { view: 'account' };
   return { view: 'home' };
 }
 
@@ -145,6 +155,7 @@ window.addEventListener('hashchange', onRoute);
 function render() {
   if (ui.route.view === 'home') app.innerHTML = homeView();
   else if (ui.route.view === 'new') app.innerHTML = newMatchView();
+  else if (ui.route.view === 'account') app.innerHTML = accountView();
   else if (ui.route.view === 'live') {
     const m = currentMatch();
     app.innerHTML = m ? liveView(m) : '';
@@ -178,7 +189,7 @@ function homeView() {
 
   return `
     <div class="topbar">
-      <div class="side"></div>
+      <div class="side"><button class="iconbtn" data-action="account" aria-label="Compte et synchronisation">${ICON.user}</button></div>
       <h1>Matchs</h1>
       <div class="side right"><button class="iconbtn" data-action="new" aria-label="Nouveau match">${ICON.plus}</button></div>
     </div>
@@ -330,7 +341,126 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'player-name' && ui.sheet?.kind === 'player-edit') ui.sheet.name = e.target.value;
 });
 
+// MARK: - Écran Compte
+
+function accountView() {
+  const s = Sync.state;
+  const pending = Sync.pendingCount();
+  let body;
+  if (!s.available) {
+    body = `<div class="panel"><b>Synchronisation indisponible</b><span class="hint">La bibliothèque Supabase ne s'est pas chargée. L'appli fonctionne quand même sur ce téléphone.</span></div>`;
+  } else if (s.user) {
+    let status = 'Tout est synchronisé.';
+    if (!s.online) status = `Hors ligne. ${pending} modification(s) en attente d'envoi.`;
+    else if (s.syncing) status = 'Synchronisation en cours…';
+    else if (pending) status = `${pending} modification(s) en attente d'envoi.`;
+    body = `
+      <div class="panel">
+        <span class="hint">Connecté en tant que</span>
+        <b>${esc(s.user.email)}</b>
+        <span class="hint">${esc(status)}</span>
+        ${s.lastError ? `<span class="hint" style="color:var(--red-text)">${esc(s.lastError)}</span>` : ''}
+      </div>
+      <button class="btn primary block" data-action="sync-now">Synchroniser maintenant</button>
+      <button class="btn block" data-action="logout">Se déconnecter</button>
+      <div class="hint" style="padding:0 4px">Tes matchs sont sauvegardés en ligne et retrouvés sur un autre téléphone en te connectant avec le même compte.</div>`;
+  } else {
+    body = `
+      <div class="panel">
+        <label class="hint" for="acc-email">E-mail</label>
+        <input class="input" id="acc-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(ui.accEmail || '')}">
+        <label class="hint" for="acc-pass">Mot de passe (6 caractères minimum)</label>
+        <input class="input" id="acc-pass" type="password" autocomplete="current-password">
+        <span class="hint" id="acc-msg" style="color:var(--red-text)"></span>
+      </div>
+      <button class="btn primary block" data-action="login">Se connecter</button>
+      <button class="btn block" data-action="signup">Créer un compte</button>
+      <div class="hint" style="padding:0 4px">Le compte sert à sauvegarder tes matchs en ligne et à les partager avec les parents. Les parents n'ont pas besoin de compte.</div>`;
+  }
+  return `
+    <div class="topbar">
+      <div class="side"><a class="linkbtn" href="#/">${ICON.back} Matchs</a></div>
+      <h1>Compte</h1>
+      <div class="side right"></div>
+    </div>
+    ${body}`;
+}
+
+async function accountSubmit(mode) {
+  const email = document.getElementById('acc-email')?.value || '';
+  const pass = document.getElementById('acc-pass')?.value || '';
+  const msg = document.getElementById('acc-msg');
+  ui.accEmail = email;
+  if (!email.includes('@') || pass.length < 6) {
+    msg.textContent = 'Indique un e-mail valide et un mot de passe de 6 caractères minimum.';
+    return;
+  }
+  msg.textContent = mode === 'in' ? 'Connexion…' : 'Création du compte…';
+  try {
+    if (mode === 'in') {
+      await Sync.signIn(email, pass);
+      toast('Connecté');
+      const back = ui.afterLogin;
+      ui.afterLogin = null;
+      go(back || '#/compte');
+    } else {
+      const needsConfirm = await Sync.signUp(email, pass);
+      msg.style.color = 'var(--green-dark)';
+      msg.textContent = needsConfirm
+        ? "Compte créé. Ouvre l'e-mail de confirmation, clique sur le lien, puis reviens ici et connecte-toi."
+        : 'Compte créé et connecté.';
+      if (!needsConfirm) render();
+    }
+  } catch (err) {
+    msg.style.color = 'var(--red-text)';
+    msg.textContent = err.message;
+  }
+}
+
 // MARK: - Écran Match en direct
+
+function syncPill(m) {
+  const s = Sync.state;
+  if (!s.available || !s.user) return '<span class="pill local">Sur cet appareil</span>';
+  if (!s.online) return '<span class="pill warn">Hors ligne</span>';
+  if (m.share?.enabled) {
+    const n = s.viewers;
+    const who = n === 0 ? '' : ` · ${n} ${n > 1 ? 'suivent' : 'suit'}`;
+    return `<span class="pill live"><span class="dot"></span>En direct${who}</span>`;
+  }
+  if (Sync.pendingCount() || s.syncing) return '<span class="pill local">Synchro…</span>';
+  return '<span class="pill ok">Synchronisé</span>';
+}
+
+function refreshSyncUi() {
+  if (ui.route.view === 'live') {
+    const m = currentMatch();
+    const el = document.getElementById('sync-pill');
+    if (m && el) el.innerHTML = syncPill(m);
+    if (ui.sheet?.kind === 'share') {
+      const v = document.getElementById('share-viewers');
+      if (v) v.textContent = viewersLabel();
+    }
+  } else if (ui.route.view === 'account') {
+    // Ne pas effacer un champ en cours de saisie
+    const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (!typing) app.innerHTML = accountView();
+  }
+}
+
+function viewersLabel() {
+  const n = Sync.state.viewers;
+  if (!Sync.state.liveJoined) return 'Connexion au direct…';
+  return n === 0 ? 'Personne ne suit encore ce match' : `${n} personne${n > 1 ? 's suivent' : ' suit'} ce match`;
+}
+
+function qrSvg(text) {
+  if (typeof window.qrcode !== 'function') return '';
+  const qr = window.qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+}
 
 function liveView(m) {
   const finished = M.isMatchFinished(m);
@@ -344,7 +474,7 @@ function liveView(m) {
 
     <div class="subtitle">
       <span class="teams">${esc(m.teamA.name)} vs ${esc(m.teamB.name)}</span>
-      <span class="pill local">Sur cet appareil</span>
+      <span id="sync-pill">${syncPill(m)}</span>
     </div>
 
     ${finished ? '<div class="banner-finished">Match terminé</div>' : ''}
@@ -461,7 +591,7 @@ function tick() {
   const now = Date.now();
 
   if (M.clampPeriodEnd(m, now)) {
-    save();
+    commit(m);
     if (!ui.periodAlerted) {
       ui.periodAlerted = true;
       Alerts.periodEnd();
@@ -491,6 +621,7 @@ function enterLive() {
   clearInterval(ui.tickTimer);
   ui.tickTimer = setInterval(tick, 250);
   keepScreenOn();
+  if (m.share?.enabled) Sync.openLive(m.share.token);
   tick();
 }
 
@@ -498,6 +629,13 @@ function leaveLive() {
   clearInterval(ui.tickTimer);
   ui.tickTimer = null;
   releaseScreen();
+  if (ui.pcEnd) {
+    // Le chrono PC s'arrête en quittant l'écran : on prévient les parents
+    ui.pcEnd = null;
+    const m = currentMatch();
+    if (m?.share?.enabled) Sync.matchChanged(m, { dataChanged: false });
+  }
+  Sync.closeLive();
 }
 
 // MARK: - Feuilles (sheets)
@@ -643,6 +781,44 @@ function renderSheet() {
         <div class="hint" style="text-align:center">Le rapport PDF arrive à l'étape 4.</div>`;
       break;
 
+    case 'share': {
+      const sh = m.share;
+      const url = Sync.shareUrl(sh.token);
+      const check = (k, label) => `
+        <button class="toggle-row" data-action="share-toggle" data-k="${k}" role="switch" aria-checked="${sh[k] !== false}">
+          <span>${label}</span><span class="switch ${sh[k] !== false ? 'on' : ''}"></span>
+        </button>`;
+      body = `
+        <div class="topbar">
+          <div class="side"></div>
+          <h1>Partager</h1>
+          <div class="side right"><button class="linkbtn bold" data-action="close-sheet">OK</button></div>
+        </div>
+        ${sh.enabled ? `
+          <div class="panel" style="align-items:center;text-align:center">
+            <span class="hint">Les parents scannent le code ou ouvrent le lien. Pas d'appli ni de compte à installer.</span>
+            <div class="qr" role="img" aria-label="QR code du lien de suivi">${qrSvg(url)}</div>
+            <div class="share-url">${esc(url)}</div>
+            <div class="row2" style="width:100%">
+              <button class="btn primary" data-action="share-copy">Copier le lien</button>
+              <button class="btn outline" data-action="share-send">Envoyer…</button>
+            </div>
+          </div>
+          <div class="section-title">Ce que voient les spectateurs</div>
+          <div class="panel" style="padding:0;gap:0">
+            ${check('showCards', 'Cartons et suspensions')}
+            ${check('showPC', 'Penalty corners et strokes')}
+          </div>
+          <div class="hint" style="padding:0 4px">Les joueurs apparaissent uniquement par leur numéro. Le lien expire 24 h après la dernière action sur le match.</div>
+          <div class="pill live" style="justify-content:center;padding:10px"><span class="dot"></span><span id="share-viewers">${viewersLabel()}</span></div>
+          <button class="btn danger block" data-action="share-stop">Arrêter le partage</button>
+        ` : `
+          <div class="panel"><b>Partage arrêté</b><span class="hint">Les parents ne voient plus ce match.</span></div>
+          <button class="btn primary block" data-action="share-restart">Relancer le partage (même lien)</button>
+        `}`;
+      break;
+    }
+
     case 'end': {
       const sc = M.currentScore(m);
       body = `
@@ -673,6 +849,7 @@ const actions = {
   'confirm-delete': (d) => {
     matches = matches.filter((m) => m.id !== d.id);
     save();
+    Sync.matchDeleted(d.id);
     ui.sheet = null;
     render();
   },
@@ -688,7 +865,7 @@ const actions = {
     if (!M.draftIsValid(ui.draft)) return;
     const m = M.createMatchFromDraft(ui.draft);
     matches.push(m);
-    save();
+    commit(m);
     ui.draft = null;
     go('#/');
   },
@@ -711,17 +888,17 @@ const actions = {
     const m = currentMatch();
     if (m.clockIsRunning) M.pauseClock(m);
     else if (M.startClock(m)) ui.periodAlerted = false;
-    save();
+    commit(m);
     render();
   },
-  'sec': (d) => { const m = currentMatch(); M.addManualSeconds(m, Number(d.d)); save(); tick(); },
+  'sec': (d) => { const m = currentMatch(); M.addManualSeconds(m, Number(d.d)); commit(m); tick(); },
   'next-period': () => {
     const m = currentMatch();
     if (M.nextPeriod(m)) {
       ui.periodAlerted = false;
       ui.alertedCards = new Set(M.finishedTimedCardIds(m));
     }
-    save();
+    commit(m);
     render();
   },
 
@@ -733,7 +910,7 @@ const actions = {
     const team = s.team === 'A' ? m.teamA : m.teamB;
     if (s.purpose === 'goal') {
       M.addEvent(m, 'goal', { teamId: team.id, playerId: d.id || null });
-      save();
+      commit(m);
       toast(`But ${team.name}`);
     }
     ui.sheet = null;
@@ -750,12 +927,17 @@ const actions = {
     const type = ui.sheet.type;
     M.addEvent(m, type, { teamId: team.id });
     if (type === 'penaltyCorner') ui.pcEnd = Date.now() + M.PC_TIMER_SECONDS * 1000;
-    save();
+    commit(m);
     ui.sheet = null;
     renderSheet();
     tick();
   },
-  'pc-close': () => { ui.pcEnd = null; tick(); },
+  'pc-close': () => {
+    ui.pcEnd = null;
+    const m = currentMatch();
+    if (m) Sync.matchChanged(m, { dataChanged: false });
+    tick();
+  },
   'card': () => {
     const m = currentMatch();
     ui.sheet = { kind: 'card', team: null, type: 'cardYellow', duration: m.yellowDefaultSeconds, playerId: null };
@@ -775,7 +957,7 @@ const actions = {
       playerId: s.playerId,
       durationSeconds: s.type === 'cardYellow' ? s.duration : null,
     });
-    save();
+    commit(m);
     ui.sheet = null;
     renderSheet();
     tick();
@@ -789,7 +971,7 @@ const actions = {
   'undo-confirm': () => {
     const m = currentMatch();
     const e = M.undoLastEvent(m);
-    save();
+    commit(m);
     ui.sheet = null;
     renderSheet();
     if (e) toast(`Annulé : ${M.eventTitle(e)}`);
@@ -817,8 +999,77 @@ const actions = {
     }
   },
 
-  // Partage spectateurs (étape 3)
-  'share-match': () => toast('Le partage avec les parents arrive à l’étape 3'),
+  // Partage spectateurs
+  'share-match': () => {
+    const m = currentMatch();
+    if (!Sync.state.available) { toast('Synchronisation indisponible'); return; }
+    if (!Sync.state.user) {
+      toast('Connecte-toi pour partager le match');
+      ui.afterLogin = location.hash;
+      go('#/compte');
+      return;
+    }
+    if (!m.share) {
+      m.share = { token: M.randomToken(), enabled: true, showCards: true, showPC: true };
+      commit(m);
+      Sync.openLive(m.share.token);
+    }
+    ui.sheet = { kind: 'share' };
+    renderSheet();
+  },
+  'share-toggle': (d) => {
+    const m = currentMatch();
+    m.share[d.k] = !(m.share[d.k] !== false);
+    commit(m);
+    renderSheet();
+  },
+  'share-copy': async () => {
+    try {
+      await navigator.clipboard.writeText(Sync.shareUrl(currentMatch().share.token));
+      toast('Lien copié');
+    } catch {
+      toast('Copie impossible sur ce navigateur');
+    }
+  },
+  'share-send': async () => {
+    const m = currentMatch();
+    const url = Sync.shareUrl(m.share.token);
+    if (navigator.share) {
+      try { await navigator.share({ title: `${m.teamA.name} vs ${m.teamB.name} en direct`, url }); } catch { /* annulé */ }
+    } else {
+      actions['share-copy']();
+    }
+  },
+  'share-stop': () => {
+    const m = currentMatch();
+    m.share.enabled = false;
+    commit(m);
+    renderSheet();
+    render();
+    toast('Partage arrêté');
+  },
+  'share-restart': () => {
+    const m = currentMatch();
+    m.share.enabled = true;
+    commit(m);
+    Sync.openLive(m.share.token);
+    renderSheet();
+    render();
+  },
+
+  // Compte
+  'account': () => go('#/compte'),
+  'login': () => accountSubmit('in'),
+  'signup': () => accountSubmit('up'),
+  'logout': async () => {
+    await Sync.signOut();
+    toast('Déconnecté. Les matchs restent sur ce téléphone.');
+    render();
+  },
+  'sync-now': async () => {
+    await Sync.fullSync();
+    toast(Sync.state.lastError ? Sync.state.lastError : 'Synchronisé');
+  },
 
   'close-sheet': () => { ui.sheet = null; renderSheet(); },
 };
@@ -840,5 +1091,18 @@ document.addEventListener('click', (e) => {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker', err));
 }
+
+Sync.onChange(refreshSyncUi);
+Sync.init({
+  getMatches: () => matches,
+  setMatches: (list) => { matches = list; },
+  persist: save,
+  getPcEnd: (id) => (currentMatch()?.id === id && ui.pcEnd && ui.pcEnd > Date.now() ? ui.pcEnd : null),
+  onRemoteChange: () => {
+    // Matchs reçus d'un autre appareil : on rafraîchit sans fermer une feuille ouverte
+    if (ui.route.view === 'home') render();
+    else if (ui.route.view === 'live' && !currentMatch()) go('#/');
+  },
+});
 
 onRoute();

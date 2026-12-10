@@ -27,6 +27,14 @@ export function uuid() {
   });
 }
 
+/// Jeton de partage aléatoire (22 caractères, environ 130 bits).
+export function randomToken(length = 22) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
 // MARK: - Stockage local
 
 const STORAGE_KEY = 'hmm.matches.v1';
@@ -410,4 +418,58 @@ export function reportText(m) {
     lines.push(line);
   }
   return lines.join('\n');
+}
+
+// MARK: - Vue publique (parents)
+// Les parents ne reçoivent jamais les noms : uniquement les numéros.
+// Seuls les événements valides et autorisés par les réglages du partage sont envoyés.
+
+export function publicSnapshot(m, opts = {}) {
+  const share = m.share || {};
+  const showCards = share.showCards !== false;
+  const showPC = share.showPC !== false;
+  const allowed = new Set(['goal']);
+  if (showCards) ['cardGreen', 'cardYellow', 'cardRed'].forEach((t) => allowed.add(t));
+  if (showPC) ['penaltyCorner', 'stroke'].forEach((t) => allowed.add(t));
+
+  const strip = (team) => ({
+    id: team.id,
+    name: team.name,
+    players: team.players.map((p) => ({ id: p.id, number: p.number, name: '', isGK: false, isCaptain: false })),
+  });
+
+  return {
+    v: 1,
+    sentAt: opts.now ?? Date.now(),
+    showCards,
+    showPC,
+    format: m.format,
+    yellowDefaultSeconds: m.yellowDefaultSeconds,
+    teamA: strip(m.teamA),
+    teamB: strip(m.teamB),
+    clockPeriodIndex: m.clockPeriodIndex,
+    clockAccumulatedSeconds: m.clockAccumulatedSeconds,
+    clockIsRunning: m.clockIsRunning,
+    clockStartedAt: m.clockStartedAt,
+    pcEnd: showPC ? (opts.pcEnd ?? null) : null,
+    events: m.events
+      .filter((e) => isValidEvent(e) && allowed.has(e.type))
+      .map((e) => ({ ...e, note: null })),
+  };
+}
+
+export function matchFromSnapshot(s) {
+  return {
+    id: 'shared',
+    createdAt: 0,
+    format: s.format,
+    yellowDefaultSeconds: s.yellowDefaultSeconds,
+    teamA: s.teamA,
+    teamB: s.teamB,
+    events: s.events || [],
+    clockPeriodIndex: s.clockPeriodIndex,
+    clockAccumulatedSeconds: s.clockAccumulatedSeconds,
+    clockIsRunning: s.clockIsRunning,
+    clockStartedAt: s.clockStartedAt,
+  };
 }

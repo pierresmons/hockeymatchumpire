@@ -1,6 +1,7 @@
 # HockeyMatch (version web)
 
-Version web (PWA) de HockeyMatchManager. Étape 2 : tout fonctionne sur l'appareil, sans serveur.
+Version web (PWA) de HockeyMatchManager.
+Étape 3 : sauvegarde en ligne (Supabase) et suivi en direct pour les parents.
 
 ## Fichiers
 
@@ -12,6 +13,11 @@ Version web (PWA) de HockeyMatchManager. Étape 2 : tout fonctionne sur l'appare
 | `styles.css` | Mise en page |
 | `manifest.webmanifest`, `icons/` | Installation sur l'écran d'accueil |
 | `sw.js` | Fonctionnement hors ligne |
+| `config.js` | Adresse et clé publique du projet Supabase |
+| `sync.js` | Compte arbitre, synchro des matchs, partage et direct |
+| `suivi.html`, `suivi.js` | Page de suivi pour les parents (numéros uniquement) |
+| `vendor/` | Bibliothèques Supabase et QR code (copiées pour marcher hors ligne) |
+| `supabase/schema.sql` | Tables et règles de sécurité, à exécuter une fois dans Supabase |
 
 ## Tester sur ton Mac
 
@@ -32,7 +38,7 @@ Puis ouvre http://localhost:8000 dans Safari.
 4. Après une minute, l'appli est en ligne à `https://<ton-compte>.github.io/hockeymatch/`.
 5. Sur l'iPhone, ouvre cette adresse dans Safari, puis Partager, puis « Sur l'écran d'accueil ».
 
-À chaque nouvelle version : change `CACHE` dans `sw.js` (`hmm-v1` devient `hmm-v2`), sinon les téléphones gardent l'ancienne version.
+À chaque nouvelle version : change `CACHE` dans `sw.js` (par exemple `hmm-v2` devient `hmm-v3`), sinon les téléphones gardent l'ancienne version. Après une mise à jour, ouvre l'appli, ferme-la, puis rouvre-la.
 
 ## Limites connues (web)
 
