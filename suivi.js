@@ -58,6 +58,10 @@ function connect() {
 
 // MARK: - Rendu
 
+function logo(url) {
+  return url ? `<img class="logo" src="${esc(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+}
+
 function render() {
   if (ui.status === 'loading') { app.innerHTML = '<div class="msg"><b>Chargement…</b></div>'; return; }
   if (ui.status === 'gone') {
@@ -134,10 +138,11 @@ function render() {
     </div>
 
     <div class="board">
+      ${m.info?.pool ? `<div class="meta">${esc(m.info.pool.replace(/ (Indoor|Outdoor)/, ''))}</div>` : ''}
       <div class="line">
-        <span class="tn">${esc(m.teamA.name)}</span>
+        <span class="tn">${logo(m.info?.logoA)}${esc(m.teamA.name)}</span>
         <span class="sc num">${score.a} – ${score.b}</span>
-        <span class="tn">${esc(m.teamB.name)}</span>
+        <span class="tn">${logo(m.info?.logoB)}${esc(m.teamB.name)}</span>
       </div>
       <div class="clk">
         <span class="pb">${M.periodLabel(m)}</span>
@@ -153,6 +158,7 @@ function render() {
     <div class="section-title">Fil du match</div>
     <div class="tl">${feed || '<div class="it">Aucune action pour le moment</div>'}</div>
 
+    ${m.info?.venue ? `<div class="foot">${esc(m.info.venue)}</div>` : ''}
     <div class="foot">${ui.connected ? 'Mise à jour en temps réel' : 'Reconnexion…'} · lecture seule</div>
   `;
 }

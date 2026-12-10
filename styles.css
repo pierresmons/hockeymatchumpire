@@ -247,3 +247,28 @@ a { color: var(--green); }
 .foot { font-size: 12px; color: var(--text-3); text-align: center; }
 .msg { text-align: center; padding: 80px 20px; color: var(--text-3); }
 .msg b { display: block; color: var(--text); font-size: 18px; margin-bottom: 6px; }
+
+/* Calendrier hockey.be */
+.import-btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; }
+.info-card { gap: 4px; }
+.info-teams { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.logo { width: 28px; height: 28px; object-fit: contain; flex: none; border-radius: 4px; background: #fff; }
+.logo.sm { width: 18px; height: 18px; vertical-align: -4px; margin-right: 5px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; font-size: 14px; font-weight: 600; }
+.chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+.cal-list { display: flex; flex-direction: column; background: var(--card); border-radius: 14px; overflow: hidden; }
+.cal-day { padding: 10px 14px 6px; font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.4px; background: var(--bg); }
+.cal-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: #fff; min-height: 56px; }
+.cal-row:active { background: var(--green-soft); }
+.cal-time { width: 44px; flex: none; font-size: 14px; font-weight: 700; padding-top: 1px; }
+.cal-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-team { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-main small { font-size: 12px; color: var(--text-3); }
+
+/* Logos et compétition sur la page parents */
+.board .tn { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.board .tn .logo { width: 36px; height: 36px; border-radius: 8px; padding: 3px; }
+.board .meta { text-align: center; font-size: 12px; color: #A9C8BC; }
+.sheet > * { flex-shrink: 0; }

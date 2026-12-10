@@ -13,6 +13,7 @@ Version web (PWA) de HockeyMatchManager.
 | `styles.css` | Mise en page |
 | `manifest.webmanifest`, `icons/` | Installation sur l'écran d'accueil |
 | `sw.js` | Fonctionnement hors ligne |
+| `calendar.js` | Import des matchs depuis le calendrier hockey.be (fichier du robot Pronos Hockey) |
 | `config.js` | Adresse et clé publique du projet Supabase |
 | `sync.js` | Compte arbitre, synchro des matchs, partage et direct |
 | `suivi.html`, `suivi.js` | Page de suivi pour les parents (numéros uniquement) |

@@ -4,6 +4,7 @@
 
 import * as M from './model.js';
 import * as Sync from './sync.js';
+import * as Cal from './calendar.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet');
@@ -55,6 +56,7 @@ const ICON = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
   trash: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>',
+  calendar: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   flag: '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg>',
 };
@@ -175,7 +177,9 @@ function homeView() {
     if (M.isMatchFinished(m)) status = 'Terminé';
     else if (M.isNotStarted(m)) status = 'Non commencé';
     else status = `${M.periodLabel(m)} ${M.formatMMSS(M.displayedSeconds(m))}`;
-    const date = new Date(m.createdAt).toLocaleString('fr-BE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const date = m.info?.date
+      ? `${Cal.dayLabel(m.info.date)}${m.info.time ? ' · ' + m.info.time : ''} · ${m.info.pool.replace(/ (Indoor|Outdoor)/, '')}`
+      : new Date(m.createdAt).toLocaleString('fr-BE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     return `
       <div class="match-row">
         <a href="#/match/${esc(m.id)}">
@@ -208,13 +212,28 @@ function newMatchView() {
       <div class="side right"><button class="linkbtn bold" id="create-btn" data-action="create" ${M.draftIsValid(d) ? '' : 'disabled'}>Créer</button></div>
     </div>
 
+    <button class="btn outline block import-btn" data-action="cal-open">${ICON.calendar} Choisir dans le calendrier hockey.be</button>
+    ${d.info ? `
+      <div class="panel info-card">
+        <div class="info-teams">${logoImg(d.info.logoA)}<b>${esc(d.teamAName)}</b><span class="hint">vs</span><b>${esc(d.teamBName)}</b>${logoImg(d.info.logoB)}</div>
+        <span class="hint">${esc(Cal.dayLabel(d.info.date))} · ${esc(d.info.time)}</span>
+        <span class="hint">${esc(d.info.pool)}</span>
+        ${d.info.venue ? `<span class="hint">${esc(d.info.venue)}</span>` : ''}
+        <button class="linkbtn" style="align-self:flex-start;padding:0" data-action="draft-clear-info">Délier du calendrier (garder les équipes)</button>
+      </div>` : ''}
+
     <div class="section">
       <div class="section-title">Format</div>
       <div class="panel">
-        <div class="seg" role="group" aria-label="Format du match">
-          <button data-action="set-format" data-v="halves35" class="${d.format === 'halves35' ? 'on' : ''}">2×35</button>
-          <button data-action="set-format" data-v="quarters175" class="${d.format === 'quarters175' ? 'on' : ''}">4×17:30</button>
+        <div class="hint">Outdoor</div>
+        <div class="seg" role="group" aria-label="Formats outdoor">
+          ${M.OUTDOOR_FORMATS.map((k) => `<button data-action="set-format" data-v="${k}" class="${d.format === k ? 'on' : ''}">${M.FORMATS[k].label}</button>`).join('')}
         </div>
+        <div class="hint">Indoor</div>
+        <div class="seg" role="group" aria-label="Formats indoor">
+          ${M.INDOOR_FORMATS.map((k) => `<button data-action="set-format" data-v="${k}" class="${d.format === k ? 'on' : ''}">${M.FORMATS[k].label}</button>`).join('')}
+        </div>
+        <div class="hint">${esc(M.FORMATS[d.format].hint)} · vert ${M.formatMMSS(M.FORMATS[d.format].green)} · PC ${M.FORMATS[d.format].pc} s</div>
         <div class="stepper">
           <span class="val">Jaune par défaut : <b class="num" id="yellow-val">${M.formatMMSS(d.yellowDefaultSeconds)}</b></span>
           <span class="ctrl">
@@ -340,6 +359,79 @@ document.addEventListener('input', (e) => {
   }
   if (e.target.id === 'player-name' && ui.sheet?.kind === 'player-edit') ui.sheet.name = e.target.value;
 });
+
+// MARK: - Calendrier
+
+function logoImg(url, cls = 'logo') {
+  return url ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+}
+
+function saveCalFilter() {
+  try { localStorage.setItem('hmm.calfilter', JSON.stringify({ indoor: ui.sheet.indoor, cat: ui.sheet.cat })); } catch { /* rien */ }
+}
+
+async function loadCalendarSheet(force) {
+  try {
+    const cal = await Cal.loadCalendar(force);
+    if (ui.sheet?.kind !== 'calendar') return;
+    ui.sheet.items = cal.matches;
+    ui.sheet.generated = cal.generated;
+    if (ui.sheet.indoor == null) {
+      // Saison en cours : celle qui a le plus de matchs dans les 7 jours
+      const indoorCount = cal.matches.filter((m) => m.indoor).length;
+      ui.sheet.indoor = indoorCount >= cal.matches.length - indoorCount;
+    }
+  } catch (err) {
+    if (ui.sheet?.kind !== 'calendar') return;
+    ui.sheet.error = navigator.onLine ? err.message : 'Pas de connexion internet.';
+  }
+  ui.sheet.loading = false;
+  renderSheet();
+}
+
+function calendarSheetBody(s) {
+  const head = `
+    <div class="topbar">
+      <div class="side"><button class="linkbtn" data-action="close-sheet">Annuler</button></div>
+      <h1>Calendrier</h1>
+      <div class="side right"></div>
+    </div>`;
+  if (s.loading) return head + '<div class="empty" style="padding:40px 0"><b>Chargement…</b>Lecture du calendrier hockey.be</div>';
+  if (s.error) return head + `<div class="empty" style="padding:40px 0"><b>Calendrier indisponible</b>${esc(s.error)}</div><button class="btn primary block" data-action="cal-retry">Réessayer</button>`;
+
+  const season = s.items.filter((m) => m.indoor === s.indoor);
+  const cats = Cal.categoriesIn(season);
+  if (s.cat !== 'Tous' && !cats.includes(s.cat)) s.cat = 'Tous';
+  const visible = s.cat === 'Tous' ? season : season.filter((m) => m.category === s.cat);
+  s.visible = visible;
+
+  let lastDay = '';
+  const rows = visible.map((m, i) => {
+    const day = m.date !== lastDay ? `<div class="cal-day">${esc(Cal.dayLabel(m.date))}</div>` : '';
+    lastDay = m.date;
+    return `${day}
+      <button class="cal-row" data-action="cal-pick" data-i="${i}">
+        <span class="cal-time num">${esc(m.time || '–')}</span>
+        <span class="cal-main">
+          <span class="cal-team">${logoImg(m.logoA, 'logo sm')}${esc(m.a)}</span>
+          <span class="cal-team">${logoImg(m.logoB, 'logo sm')}${esc(m.b)}</span>
+          <small>${esc(m.pool.replace(/ (Indoor|Outdoor)/, ''))}${m.venue ? ' · ' + esc(Cal.shortVenue(m.venue)) : ''}</small>
+        </span>
+      </button>`;
+  }).join('');
+
+  const updated = s.generated ? new Date(s.generated).toLocaleString('fr-BE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  return `${head}
+    <div class="seg">
+      <button data-action="cal-indoor" data-v="0" class="${s.indoor ? '' : 'on'}">Outdoor</button>
+      <button data-action="cal-indoor" data-v="1" class="${s.indoor ? 'on' : ''}">Indoor</button>
+    </div>
+    <div class="chips">
+      ${['Tous', ...cats].map((c) => `<button class="chip ${s.cat === c ? 'on' : ''}" data-action="cal-cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
+    </div>
+    <div class="cal-list">${rows || '<div class="empty" style="padding:30px 0">Aucun match dans les 7 prochains jours</div>'}</div>
+    <div class="hint" style="text-align:center">Calendrier hockey.be, 7 prochains jours${updated ? ` · mis à jour ${esc(updated)}` : ''}</div>`;
+}
 
 // MARK: - Écran Compte
 
@@ -549,7 +641,7 @@ function scoreBox(m, team, score, pcs, strokes, suspensions) {
 
   return `
     <div class="score-box">
-      <span class="tname">${esc(team.name)}</span>
+      <span class="tname">${logoImg(team.id === m.teamA.id ? m.info?.logoA : m.info?.logoB, 'logo sm')}${esc(team.name)}</span>
       <span class="score num">${score}</span>
       ${goalsHtml}
       <div class="sep stats"><span>PC <b class="num">${pcs}</b></span><span>STR <b class="num">${strokes}</b></span></div>
@@ -781,6 +873,10 @@ function renderSheet() {
         <div class="hint" style="text-align:center">Le rapport PDF arrive à l'étape 4.</div>`;
       break;
 
+    case 'calendar':
+      body = calendarSheetBody(s);
+      break;
+
     case 'share': {
       const sh = m.share;
       const url = Sync.shareUrl(sh.token);
@@ -856,7 +952,36 @@ const actions = {
 
   // Nouveau match
   'cancel-new': () => { ui.draft = null; go('#/'); },
-  'set-format': (d) => { ui.draft.format = d.v; render(); },
+  'set-format': (d) => {
+    ui.draft.format = d.v;
+    ui.draft.yellowDefaultSeconds = M.FORMATS[d.v].yellow;
+    render();
+  },
+  'draft-clear-info': () => { ui.draft.info = null; render(); },
+
+  // Calendrier hockey.be
+  'cal-open': () => {
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('hmm.calfilter')) || {}; } catch { return {}; } })();
+    ui.sheet = { kind: 'calendar', loading: true, error: null, items: [], indoor: saved.indoor ?? null, cat: saved.cat ?? 'Tous' };
+    renderSheet();
+    loadCalendarSheet(false);
+  },
+  'cal-retry': () => { ui.sheet.loading = true; ui.sheet.error = null; renderSheet(); loadCalendarSheet(true); },
+  'cal-indoor': (d) => { ui.sheet.indoor = d.v === '1'; ui.sheet.cat = 'Tous'; saveCalFilter(); renderSheet(); },
+  'cal-cat': (d) => { ui.sheet.cat = d.v; saveCalFilter(); renderSheet(); },
+  'cal-pick': (d) => {
+    const it = ui.sheet.visible[Number(d.i)];
+    if (!it) return;
+    const dr = ui.draft;
+    dr.teamAName = it.a;
+    dr.teamBName = it.b;
+    dr.format = it.format;
+    dr.yellowDefaultSeconds = M.FORMATS[it.format].yellow;
+    dr.info = { date: it.date, time: it.time, pool: it.pool, venue: it.venue, logoA: it.logoA, logoB: it.logoB, source: 'hockey.be' };
+    ui.sheet = null;
+    render();
+    toast(`Format proposé : ${M.FORMATS[it.format].label}. Vérifie-le.`);
+  },
   'draft-yellow': (d) => {
     ui.draft.yellowDefaultSeconds = Math.min(900, Math.max(60, ui.draft.yellowDefaultSeconds + Number(d.d)));
     document.getElementById('yellow-val').textContent = M.formatMMSS(ui.draft.yellowDefaultSeconds);
@@ -926,7 +1051,7 @@ const actions = {
     const team = d.team === 'A' ? m.teamA : m.teamB;
     const type = ui.sheet.type;
     M.addEvent(m, type, { teamId: team.id });
-    if (type === 'penaltyCorner') ui.pcEnd = Date.now() + M.PC_TIMER_SECONDS * 1000;
+    if (type === 'penaltyCorner') ui.pcEnd = Date.now() + M.pcSeconds(m) * 1000;
     commit(m);
     ui.sheet = null;
     renderSheet();

@@ -5,13 +5,31 @@
 
 // MARK: - Formats
 
+// Durées : Règlement sportif hockey.be 2026-2027 (Outdoor art. 34, Indoor art. 29).
+// Cartons : outdoor vert 2 min, jaune 5 min min. ; indoor vert 1 min, jaune 2 ou 4 min (Règles de jeu indoor 14.1).
+// Préparation d'un PC : 40 s outdoor, 30 s indoor.
+const OUTDOOR = { indoor: false, green: 120, yellow: 300, pc: 40 };
+const INDOOR = { indoor: true, green: 60, yellow: 120, pc: 30 };
+
 export const FORMATS = {
-  halves35:    { periods: 2, duration: 35 * 60,      label: '2×35' },
-  quarters175: { periods: 4, duration: 17 * 60 + 30, label: '4×17:30' },
+  halves35:    { ...OUTDOOR, periods: 2, duration: 35 * 60,      label: '2×35',    hint: 'Outdoor (par défaut)' },
+  quarters175: { ...OUTDOOR, periods: 4, duration: 17 * 60 + 30, label: '4×17:30', hint: 'Belgian League' },
+  halves30:    { ...OUTDOOR, periods: 2, duration: 30 * 60,      label: '2×30',    hint: 'Gents, Ladies, U14' },
+  halves25:    { ...OUTDOOR, periods: 2, duration: 25 * 60,      label: '2×25',    hint: 'U10 à U12' },
+  quarters15:  { ...INDOOR,  periods: 4, duration: 15 * 60,      label: '4×15',    hint: 'Indoor (par défaut)' },
+  quarters10:  { ...INDOOR,  periods: 4, duration: 10 * 60,      label: '4×10',    hint: 'Indoor Honneur, U9 à U12' },
 };
 
-export const GREEN_CARD_SECONDS = 120;
-export const PC_TIMER_SECONDS = 40;
+export const OUTDOOR_FORMATS = ['halves35', 'quarters175', 'halves30', 'halves25'];
+export const INDOOR_FORMATS = ['quarters15', 'quarters10'];
+
+export function formatOf(m) {
+  return FORMATS[m.format] || FORMATS.halves35;
+}
+
+export function pcSeconds(m) {
+  return formatOf(m).pc;
+}
 export const MAX_PLAYERS = 16;
 
 // MARK: - Identifiants
@@ -74,6 +92,7 @@ export function newMatchDraft() {
     format: 'halves35',
     yellowDefaultSeconds: 300,
     selections: { A: defaultSelections(), B: defaultSelections() },
+    info: null, // { date, time, pool, venue, logoA, logoB, source } si importé du calendrier
   };
 }
 
@@ -111,6 +130,7 @@ export function createMatchFromDraft(d, now = Date.now()) {
     clockAccumulatedSeconds: 0,
     clockIsRunning: false,
     clockStartedAt: null,
+    info: d.info || null,
   };
   match.events.push(makeEvent(match, 'periodStart', {}, now));
   return match;
@@ -119,11 +139,11 @@ export function createMatchFromDraft(d, now = Date.now()) {
 // MARK: - Durées et chrono
 
 export function periodDuration(m) {
-  return (FORMATS[m.format] || FORMATS.halves35).duration;
+  return formatOf(m).duration;
 }
 
 export function totalPeriods(m) {
-  return (FORMATS[m.format] || FORMATS.halves35).periods;
+  return formatOf(m).periods;
 }
 
 export function formatMMSS(seconds) {
@@ -157,8 +177,7 @@ export function isNotStarted(m) {
 }
 
 export function periodLabelFromIndex(m, index) {
-  if (m.format === 'quarters175') return 'Q' + (index + 1);
-  return index === 0 ? 'H1' : 'H2';
+  return (totalPeriods(m) === 4 ? 'Q' : 'H') + (index + 1);
 }
 
 export function periodLabel(m) {
@@ -293,7 +312,7 @@ export function scorePerPeriod(m) {
 // MARK: - Suspensions
 
 export function cardDuration(m, e) {
-  if (e.type === 'cardGreen') return GREEN_CARD_SECONDS;
+  if (e.type === 'cardGreen') return formatOf(m).green;
   if (e.type === 'cardYellow') return e.durationSeconds ?? m.yellowDefaultSeconds;
   return null;
 }
@@ -386,7 +405,10 @@ export function reportText(m) {
   const lines = [];
 
   lines.push(`Match: ${A} vs ${B}`);
-  lines.push(`Format: ${(FORMATS[m.format] || FORMATS.halves35).label}`);
+  lines.push(`Format: ${formatOf(m).label}${formatOf(m).indoor ? ' (indoor)' : ''}`);
+  if (m.info?.pool) lines.push(`Compétition: ${m.info.pool}`);
+  if (m.info?.date) lines.push(`Date: ${m.info.date.split('-').reverse().join('/')}${m.info.time ? ' ' + m.info.time : ''}`);
+  if (m.info?.venue) lines.push(`Lieu: ${m.info.venue}`);
   lines.push(`Score: ${A} ${score.a} - ${score.b} ${B}`);
   for (const p of scorePerPeriod(m)) lines.push(`  ${p.label} : ${p.a} - ${p.b}`);
   lines.push(`Penalty Corners: ${A} ${pcs.a} - ${pcs.b} ${B}`);
@@ -452,6 +474,7 @@ export function publicSnapshot(m, opts = {}) {
     clockIsRunning: m.clockIsRunning,
     clockStartedAt: m.clockStartedAt,
     pcEnd: showPC ? (opts.pcEnd ?? null) : null,
+    info: m.info ? { date: m.info.date, time: m.info.time, pool: m.info.pool, venue: m.info.venue, logoA: m.info.logoA, logoB: m.info.logoB } : null,
     events: m.events
       .filter((e) => isValidEvent(e) && allowed.has(e.type))
       .map((e) => ({ ...e, note: null })),
@@ -471,5 +494,6 @@ export function matchFromSnapshot(s) {
     clockAccumulatedSeconds: s.clockAccumulatedSeconds,
     clockIsRunning: s.clockIsRunning,
     clockStartedAt: s.clockStartedAt,
+    info: s.info || null,
   };
 }

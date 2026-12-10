@@ -3,7 +3,7 @@
 // Une nouvelle version de l'appli s'affiche donc au lancement suivant.
 // Pense à changer CACHE à chaque mise en ligne d'une nouvelle version.
 
-const CACHE = 'hmm-v2';
+const CACHE = 'hmm-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './app.js',
   './model.js',
   './sync.js',
+  './calendar.js',
   './config.js',
   './suivi.html',
   './suivi.js',
