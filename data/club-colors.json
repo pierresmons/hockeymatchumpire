@@ -1,8 +1,399 @@
 {
  "clubs": {
-  "Old Club": ["#c34a43", "#152131"],
-  "Oree": ["#557d9e", "#112643"]
+  "Aalst": [
+   "#7a3431",
+   "#c7b13e"
+  ],
+  "Ambistix": [
+   "#3a4c8a"
+  ],
+  "Amicale Anderlecht": [
+   "#478eb7",
+   "#07293d"
+  ],
+  "Andenne": [
+   "#6889ae",
+   "#c3cedb"
+  ],
+  "Antwerp": [
+   "#b73536",
+   "#e6b8b9"
+  ],
+  "Arcus": [
+   "#dc8935",
+   "#120c35"
+  ],
+  "Arlon": [
+   "#5d8597",
+   "#c2d3da"
+  ],
+  "Artemis": [
+   "#dd5b45",
+   "#372949"
+  ],
+  "Ascalon": [
+   "#d21e3b",
+   "#687b96"
+  ],
+  "BUHC": [
+   "#313d51"
+  ],
+  "Baudouin": [
+   "#100e50",
+   "#8d894e"
+  ],
+  "Bayard": [
+   "#f2d146",
+   "#572260"
+  ],
+  "Beerschot": [
+   "#6507b7",
+   "#c28048"
+  ],
+  "Beveren": [
+   "#ed9437",
+   "#6960a3"
+  ],
+  "Black Bears": [
+   "#9b657c",
+   "#efaeca"
+  ],
+  "Blackbirds": [
+   "#ed242b",
+   "#f7a6a8"
+  ],
+  "Blue Lions": [
+   "#38506a"
+  ],
+  "Blue Sox": [
+   "#447caf",
+   "#d2ccb5"
+  ],
+  "Braxgata": [
+   "#14b2de",
+   "#c2d5dc"
+  ],
+  "Breeven": [
+   "#821e2f",
+   "#bea792"
+  ],
+  "Brugge": [
+   "#e02523",
+   "#2c3b54"
+  ],
+  "Chessy": [
+   "#bb5eaa",
+   "#333156"
+  ],
+  "Ciney": [
+   "#2b4181",
+   "#a2acc8"
+  ],
+  "Constantia": [
+   "#e2293d",
+   "#2d3a65"
+  ],
+  "Daring": [
+   "#ba3639",
+   "#bfa547"
+  ],
+  "Deers Team": [
+   "#d92329",
+   "#293463"
+  ],
+  "Dender": [
+   "#f2bc13",
+   "#0b8548"
+  ],
+  "Dendermonde": [
+   "#12518e",
+   "#c94d3a"
+  ],
+  "Dragons": [
+   "#0d2642",
+   "#a11133"
+  ],
+  "Eclair": [
+   "#cc1237",
+   "#162129"
+  ],
+  "Embourg": [
+   "#304e77",
+   "#a3b0c2"
+  ],
+  "Gantoise": [
+   "#6a82a7"
+  ],
+  "Genk": [
+   "#6a8bae",
+   "#d9564a"
+  ],
+  "Green Devils": [
+   "#045f47",
+   "#adea02"
+  ],
+  "Grez": [
+   "#e82429",
+   "#f4aaac"
+  ],
+  "Hannut": [
+   "#af4651",
+   "#666e30"
+  ],
+  "Herakles": [
+   "#6f6997",
+   "#ab0e23"
+  ],
+  "Hermes": [
+   "#33675d"
+  ],
+  "Hoegaarden": [
+   "#78aa37",
+   "#273e62"
+  ],
+  "Hoekies": [
+   "#bc993c",
+   "#e6dab8"
+  ],
+  "Huy": [
+   "#2136f6",
+   "#111c82"
+  ],
+  "Indiana": [
+   "#27486e",
+   "#7e3324"
+  ],
+  "Isca": [
+   "#03263d",
+   "#87ba3d"
+  ],
+  "Ixelles": [
+   "#0a793d",
+   "#9ecab2"
+  ],
+  "Jaguar": [
+   "#d95d11",
+   "#98c7fa"
+  ],
+  "Keerbergen": [
+   "#322e50",
+   "#5a7698"
+  ],
+  "Knokke": [
+   "#a65b5e",
+   "#dcc1c2"
+  ],
+  "Koksijde": [
+   "#125486",
+   "#9bbcd7"
+  ],
+  "LARA": [
+   "#1a6e44",
+   "#a5c5b5"
+  ],
+  "Langeveld": [
+   "#2b3f5f",
+   "#52273c"
+  ],
+  "Leopard": [
+   "#fd132e",
+   "#2c2c51"
+  ],
+  "Leopold": [
+   "#e71f39",
+   "#f5a8b1"
+  ],
+  "Leuven": [
+   "#db1220",
+   "#313a6a"
+  ],
+  "Linkebeek": [
+   "#e3201a",
+   "#f5acaa"
+  ],
+  "Lokeren": [
+   "#1a4e96",
+   "#1d1b38"
+  ],
+  "Lothier": [
+   "#546e95",
+   "#d3cd49"
+  ],
+  "Louvain-La-Neuve": [
+   "#0e293d"
+  ],
+  "Luxembourg": [
+   "#5267a6",
+   "#ef403d"
+  ],
+  "Lynx": [
+   "#ff5f00"
+  ],
+  "Maasmechelen": [
+   "#1d5c94",
+   "#d32c2c"
+  ],
+  "Mechelse": [
+   "#d6172a",
+   "#2a3562"
+  ],
+  "Meetjesland": [
+   "#60aa80",
+   "#7bb448"
+  ],
+  "Merlo": [
+   "#607292",
+   "#022558"
+  ],
+  "Merode": [
+   "#69859a",
+   "#b9d649"
+  ],
+  "Mol": [
+   "#326b2f"
+  ],
+  "Namur": [
+   "#7f081d",
+   "#d0a9b0"
+  ],
+  "Old Club": [
+   "#d43836",
+   "#3b3252"
+  ],
+  "Ombrage": [
+   "#fbce09",
+   "#feeca0"
+  ],
+  "Oree": [
+   "#245379",
+   "#a1b3c3"
+  ],
+  "Parc": [
+   "#566c82"
+  ],
+  "Phoenix": [
+   "#25346b",
+   "#a0a8c3"
+  ],
+  "Pingouin": [
+   "#eb8d2b",
+   "#ecceaf"
+  ],
+  "Polo": [
+   "#2c5e36"
+  ],
+  "Primerose": [
+   "#c05369",
+   "#e5b9c1"
+  ],
+  "REDZ": [
+   "#980707",
+   "#d19494"
+  ],
+  "Racing": [
+   "#b5a777"
+  ],
+  "Rapid": [
+   "#53ac73",
+   "#c0decb"
+  ],
+  "Rasante": [
+   "#5f9e8b",
+   "#c3dad3"
+  ],
+  "Red Wings": [
+   "#c84e3f",
+   "#e9b8b2"
+  ],
+  "Relax": [
+   "#e65436",
+   "#174275"
+  ],
+  "Rix": [
+   "#293971",
+   "#a6adc4"
+  ],
+  "Rodeland": [
+   "#960719",
+   "#c48a92"
+  ],
+  "Roeselare": [
+   "#c01c2d",
+   "#1c2342"
+  ],
+  "Rotselaar": [
+   "#c32b35",
+   "#e8b5b9"
+  ],
+  "Saint-Georges": [
+   "#081443",
+   "#bf9c50"
+  ],
+  "Sint-Truiden": [
+   "#eaef06",
+   "#272d60"
+  ],
+  "Stix": [
+   "#1c3d98",
+   "#68b9d3"
+  ],
+  "Taxandria": [
+   "#61283a",
+   "#111e30"
+  ],
+  "Tournai": [
+   "#b34648",
+   "#e4bcbd"
+  ],
+  "Uccle Sport": [
+   "#2d3959"
+  ],
+  "Union": [
+   "#9f9915",
+   "#38475e"
+  ],
+  "Verviers": [
+   "#557f5f"
+  ],
+  "Victory": [
+   "#df0c38"
+  ],
+  "Vrijbroek": [
+   "#194e95",
+   "#9aabcb"
+  ],
+  "Waterloo Ducks": [
+   "#12814e",
+   "#9dc9b4"
+  ],
+  "Wellington": [
+   "#e90e0b",
+   "#a09544"
+  ],
+  "Wetthra Giants": [
+   "#1d6b72",
+   "#98cacb"
+  ],
+  "White Star": [
+   "#d72529",
+   "#d8c4c5"
+  ],
+  "Woluwe": [
+   "#205177",
+   "#92c3e2"
+  ],
+  "Wolvendael": [
+   "#e82027",
+   "#350f10"
+  ],
+  "Yellow Sticks": [
+   "#eab915",
+   "#294b7e"
+  ],
+  "Zaid": [
+   "#65a16e",
+   "#06460e"
+  ]
  },
- "generated": "2026-12-10T21:45:00Z",
- "note": "Fichier de départ (2 clubs). Remplacé chaque lundi par la tâche GitHub « Couleurs des clubs »."
+ "generated": "2026-12-10T21:57:52Z"
 }
