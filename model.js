@@ -93,6 +93,7 @@ export function newMatchDraft() {
     yellowDefaultSeconds: 300,
     selections: { A: defaultSelections(), B: defaultSelections() },
     info: null, // { date, time, pool, venue, logoA, logoB, source } si importé du calendrier
+    colors: null, // { A, B } couleurs d'équipe choisies à la main (sinon calculées d'après les clubs)
   };
 }
 
@@ -131,6 +132,7 @@ export function createMatchFromDraft(d, now = Date.now()) {
     clockIsRunning: false,
     clockStartedAt: null,
     info: d.info || null,
+    colors: d.colors || null,
   };
   match.events.push(makeEvent(match, 'periodStart', {}, now));
   return match;
@@ -474,6 +476,7 @@ export function publicSnapshot(m, opts = {}) {
     clockIsRunning: m.clockIsRunning,
     clockStartedAt: m.clockStartedAt,
     pcEnd: showPC ? (opts.pcEnd ?? null) : null,
+    colors: m.colors || null,
     info: m.info ? { date: m.info.date, time: m.info.time, pool: m.info.pool, venue: m.info.venue, logoA: m.info.logoA, logoB: m.info.logoB } : null,
     events: m.events
       .filter((e) => isValidEvent(e) && allowed.has(e.type))
@@ -495,5 +498,6 @@ export function matchFromSnapshot(s) {
     clockIsRunning: s.clockIsRunning,
     clockStartedAt: s.clockStartedAt,
     info: s.info || null,
+    colors: s.colors || null,
   };
 }

@@ -5,6 +5,7 @@
 import * as M from './model.js';
 import * as Sync from './sync.js';
 import * as Cal from './calendar.js';
+import * as Colors from './colors.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet');
@@ -161,7 +162,8 @@ function render() {
   else if (ui.route.view === 'live') {
     const m = currentMatch();
     app.innerHTML = m ? liveView(m) : '';
-    ui.lastScoresHtml = '';
+    ui.lastInfoA = '';
+    ui.lastInfoB = '';
     if (m) updateLiveDynamic(m, Date.now());
   }
   renderSheet();
@@ -256,10 +258,30 @@ function teamSection(key, label, name) {
       <div class="panel">
         <label class="hint" for="team-${key}">Nom de l'équipe</label>
         <input class="input" id="team-${key}" data-field="team${key}Name" value="${esc(name)}" placeholder="Nom équipe ${key}" autocomplete="off">
+        <div class="hint">Couleur de l'équipe</div>
+        <div class="swatches" id="swatches-${key}">${swatches(key)}</div>
         <div class="hint"><b id="count-${key}">${ui.draft.selections[key].length}</b>/${M.MAX_PLAYERS} joueurs · tap = sélectionner · appui long = nom / rôle</div>
         <div class="grid" id="grid-${key}">${gridCells(key)}</div>
       </div>
     </div>`;
+}
+
+function draftColors() {
+  const d = ui.draft;
+  const auto = Colors.pickTeamColors(d.teamAName, d.teamBName);
+  return { A: d.colors?.A || auto.A, B: d.colors?.B || auto.B };
+}
+
+function swatches(key) {
+  const d = ui.draft;
+  const current = draftColors()[key];
+  const manual = !!d.colors?.[key];
+  const auto = Colors.pickTeamColors(d.teamAName, d.teamBName)[key];
+  const list = [{ v: '', c: auto, label: 'Auto' }, ...Colors.PRESETS.filter((c) => c !== auto).map((c) => ({ v: c, c }))];
+  return list.map((o) => {
+    const on = manual ? o.v === current : o.v === '';
+    return `<button class="swatch ${on ? 'on' : ''}" data-action="set-color" data-team="${key}" data-v="${o.v}" style="--c:${o.c}" aria-label="${o.label ? 'Couleur automatique (logo du club)' : 'Couleur ' + o.c}" aria-pressed="${on}">${o.label ? '<span>Auto</span>' : ''}</button>`;
+  }).join('');
 }
 
 function gridCells(key) {
@@ -356,6 +378,10 @@ document.addEventListener('input', (e) => {
   if (f && ui.draft) {
     ui.draft[f] = e.target.value;
     refreshCreateButton();
+    for (const k of ['A', 'B']) {
+      const el = document.getElementById('swatches-' + k);
+      if (el) el.innerHTML = swatches(k);
+    }
   }
   if (e.target.id === 'player-name' && ui.sheet?.kind === 'player-edit') ui.sheet.name = e.target.value;
 });
@@ -426,8 +452,8 @@ function calendarSheetBody(s) {
       <button data-action="cal-indoor" data-v="0" class="${s.indoor ? '' : 'on'}">Outdoor</button>
       <button data-action="cal-indoor" data-v="1" class="${s.indoor ? 'on' : ''}">Indoor</button>
     </div>
-    <div class="chips">
-      ${['Tous', ...cats].map((c) => `<button class="chip ${s.cat === c ? 'on' : ''}" data-action="cal-cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
+    <div class="fchips">
+      ${['Tous', ...cats].map((c) => `<button class="fchip ${s.cat === c ? 'on' : ''}" data-action="cal-cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
     </div>
     <div class="cal-list">${rows || '<div class="empty" style="padding:30px 0">Aucun match dans les 7 prochains jours</div>'}</div>
     <div class="hint" style="text-align:center">Calendrier hockey.be, 7 prochains jours${updated ? ` · mis à jour ${esc(updated)}` : ''}</div>`;
@@ -557,96 +583,88 @@ function qrSvg(text) {
 function liveView(m) {
   const finished = M.isMatchFinished(m);
   const last = M.isLastPeriod(m);
+  const fmt = M.formatOf(m);
+  const sub = [`${fmt.indoor ? 'Indoor' : 'Outdoor'} ${fmt.label}`, m.info?.pool ? m.info.pool.replace(/^(.*?) (Indoor|Outdoor) - /, '$1 ').replace(/ - /g, ' ') : ''].filter(Boolean).join(' · ');
   return `
     <div class="topbar">
-      <div class="side"><a class="linkbtn" href="#/">${ICON.back} Matchs</a></div>
-      <h1>Match</h1>
+      <div class="side"><a class="iconbtn" href="#/" aria-label="Retour aux matchs">${ICON.back}</a></div>
+      <span id="sync-pill" class="lv-status">${syncPill(m)}</span>
       <div class="side right"><button class="iconbtn" data-action="share-match" aria-label="Partager le match">${ICON.share}</button></div>
     </div>
 
-    <div class="subtitle">
-      <span class="teams">${esc(m.teamA.name)} vs ${esc(m.teamB.name)}</span>
-      <span id="sync-pill">${syncPill(m)}</span>
+    <div class="lv-clock">
+      <div class="lv-clock-top"><span class="lv-period">${M.periodLabel(m)}</span><span class="lv-sub">${esc(sub)}</span></div>
+      <span class="lv-time num" id="clock">${M.formatMMSS(M.displayedSeconds(m))}</span>
+      <div class="lv-controls">
+        <button class="lv-c-small" data-action="sec" data-d="-10" aria-label="Retirer 10 secondes">-10</button>
+        <button class="lv-c-main" data-action="toggle-clock" ${finished ? 'disabled' : ''}>${m.clockIsRunning ? 'Pause' : 'Start'}</button>
+        <button class="lv-c-next" data-action="next-period" ${last ? 'disabled' : ''}>${last ? 'Fin' : 'Période +'}</button>
+        <button class="lv-c-small" data-action="sec" data-d="10" aria-label="Ajouter 10 secondes">+10</button>
+      </div>
     </div>
 
     ${finished ? '<div class="banner-finished">Match terminé</div>' : ''}
 
-    <div class="pc-banner" id="pc-banner" hidden>
-      <span class="txt num" id="pc-text">PC</span>
+    <div class="lv-pc" id="pc-banner" hidden>
+      <span class="lv-pc-label">PC</span>
+      <span class="lv-pc-team" id="pc-team"></span>
+      <span class="lv-pc-sec num" id="pc-text"></span>
       <button data-action="pc-close" aria-label="Fermer le chrono PC">✕</button>
     </div>
 
-    <div class="clock-wrap">
-      <span class="period-badge">${M.periodLabel(m)}</span>
-      <div class="clock-row">
-        <button class="round" data-action="sec" data-d="-10" aria-label="Retirer 10 secondes">-10</button>
-        <span class="clock num" id="clock">${M.formatMMSS(M.displayedSeconds(m))}</span>
-        <button class="round" data-action="sec" data-d="10" aria-label="Ajouter 10 secondes">+10</button>
-      </div>
+    <div class="lv-teams">
+      ${teamColumn(m, 'A')}
+      ${teamColumn(m, 'B')}
     </div>
 
-    <div class="controls">
-      <button class="btn primary" data-action="toggle-clock" ${finished ? 'disabled' : ''}>${m.clockIsRunning ? 'Pause' : 'Start'}</button>
-      <button class="btn outline" data-action="next-period" ${last ? 'disabled' : ''}>${last ? 'Fin' : 'Période +'}</button>
+    <div class="lv-links">
+      <button data-action="timeline">Timeline</button>
+      <button data-action="report">Rapport</button>
+      <button class="danger" data-action="undo-ask">Annuler le dernier</button>
     </div>
-
-    <div class="row2" id="scores"></div>
-
-    <div class="row2">
-      <button class="btn primary big" data-action="goal" data-team="A">But ${esc(m.teamA.name)}</button>
-      <button class="btn primary big" data-action="goal" data-team="B">But ${esc(m.teamB.name)}</button>
-    </div>
-
-    <div class="row3">
-      <button class="btn" data-action="team-event" data-type="penaltyCorner">PC</button>
-      <button class="btn" data-action="team-event" data-type="stroke">Stroke</button>
-      <button class="btn" data-action="card">Carton</button>
-    </div>
-
-    <div class="row2">
-      <button class="btn grey" data-action="timeline">Timeline</button>
-      <button class="btn grey" data-action="report">Rapport</button>
-    </div>
-
-    <button class="btn danger block" data-action="undo-ask">Annuler le dernier événement</button>
   `;
 }
 
-function scoresHtml(m, now) {
-  const s = M.currentScore(m);
-  const pcs = M.currentPCs(m);
-  const str = M.currentStrokes(m);
-  const susp = M.activeSuspensions(m, now);
-  return scoreBox(m, m.teamA, s.a, pcs.a, str.a, susp.filter((x) => x.teamId === m.teamA.id))
-       + scoreBox(m, m.teamB, s.b, pcs.b, str.b, susp.filter((x) => x.teamId === m.teamB.id));
+function teamColumn(m, key) {
+  const c = Colors.teamColor(m, key);
+  const team = key === 'A' ? m.teamA : m.teamB;
+  const short = Colors.clubOf(team.name) || team.name;
+  return `
+    <div class="lv-col" style="--team:${c};--team-tint:${Colors.tint(c, 0.9)}">
+      <div id="team-info-${key}"></div>
+      <div class="lv-spacer"></div>
+      <button class="lv-goal" data-action="goal" data-team="${key}" aria-label="But ${esc(short)}">BUT</button>
+      <div class="lv-pair">
+        <button class="lv-act" data-action="team-direct" data-type="penaltyCorner" data-team="${key}" aria-label="Penalty corner ${esc(short)}">PC</button>
+        <button class="lv-act" data-action="team-direct" data-type="stroke" data-team="${key}" aria-label="Stroke ${esc(short)}">Stroke</button>
+      </div>
+      <button class="lv-act" data-action="card" data-team="${key}" aria-label="Carton ${esc(short)}">Carton</button>
+    </div>`;
 }
 
-function scoreBox(m, team, score, pcs, strokes, suspensions) {
+function teamInfoHtml(m, key, now) {
+  const team = key === 'A' ? m.teamA : m.teamB;
+  const score = M.currentScore(m)[key.toLowerCase()];
+  const pcs = M.currentPCs(m)[key.toLowerCase()];
+  const str = M.currentStrokes(m)[key.toLowerCase()];
   const goals = M.goalHistory(m, team.id);
-  const visible = goals.slice(-5);
+  const visible = goals.slice(-3);
   const hidden = goals.length - visible.length;
-  let goalsHtml = '';
-  if (goals.length) {
-    goalsHtml = `<div class="sep goals">
-      ${hidden > 0 ? `<span class="more">+${hidden} but${hidden > 1 ? 's' : ''} (Timeline)</span>` : ''}
-      ${visible.map((g) => `<div class="g"><span class="num">${esc(g.timeLabel)}</span><span>${esc(g.scorerLabel)}</span></div>`).join('')}
-    </div>`;
-  }
-  const cards = suspensions.map((x) => {
+  const logo = key === 'A' ? m.info?.logoA : m.info?.logoB;
+  const susp = M.activeSuspensions(m, now).filter((x) => x.teamId === team.id).map((x) => {
     const cls = x.type === 'cardGreen' ? 'cb-green' : x.type === 'cardYellow' ? 'cb-yellow' : 'cb-red';
-    const num = M.playerNumberLabel(m, x.teamId, x.playerId);
     const rem = x.remainingSeconds == null ? '∞' : M.formatMMSS(x.remainingSeconds);
-    return `<div class="cardbadge ${cls}"><span class="chip"></span><b>${esc(num)}</b><span class="rem num">${rem}</span></div>`;
+    return `<div class="cardbadge ${cls}"><span class="chip"></span><b>${esc(M.playerNumberLabel(m, x.teamId, x.playerId))}</b><span class="rem num">${rem}</span></div>`;
   }).join('');
-
   return `
-    <div class="score-box">
-      <span class="tname">${logoImg(team.id === m.teamA.id ? m.info?.logoA : m.info?.logoB, 'logo sm')}${esc(team.name)}</span>
-      <span class="score num">${score}</span>
-      ${goalsHtml}
-      <div class="sep stats"><span>PC <b class="num">${pcs}</b></span><span>STR <b class="num">${strokes}</b></span></div>
-      ${cards ? `<div class="sep" style="display:flex;flex-direction:column;gap:4px">${cards}</div>` : ''}
-    </div>`;
+    <div class="lv-card">
+      <span class="lv-name">${logoImg(logo, 'logo md')}${esc(team.name)}</span>
+      <span class="lv-score num">${score}</span>
+      ${hidden > 0 ? `<span class="lv-more">+${hidden} but${hidden > 1 ? 's' : ''} (Timeline)</span>` : ''}
+      ${visible.map((g) => `<div class="lv-goalrow"><span class="num">${esc(g.timeLabel)}</span><b>${esc(g.scorerLabel)}</b></div>`).join('')}
+      <div class="lv-stats"><span>PC <b class="num">${pcs}</b></span><span>Stroke <b class="num">${str}</b></span></div>
+    </div>
+    ${susp ? `<div class="lv-susp">${susp}</div>` : ''}`;
 }
 
 // Mise à jour légère (toutes les 250 ms) : on ne remplace jamais les boutons ici,
@@ -660,19 +678,21 @@ function updateLiveDynamic(m, now) {
     const remaining = ui.pcEnd ? Math.ceil((ui.pcEnd - now) / 1000) : 0;
     if (remaining > 0) {
       banner.hidden = false;
-      document.getElementById('pc-text').textContent = `PC · ${remaining} s`;
+      document.getElementById('pc-text').textContent = `${remaining} s`;
+      document.getElementById('pc-team').textContent = ui.pcTeam || '';
     } else {
       ui.pcEnd = null;
       banner.hidden = true;
     }
   }
 
-  const scores = document.getElementById('scores');
-  if (scores) {
-    const html = scoresHtml(m, now);
-    if (html !== ui.lastScoresHtml) {
-      scores.innerHTML = html;
-      ui.lastScoresHtml = html;
+  for (const key of ['A', 'B']) {
+    const el = document.getElementById('team-info-' + key);
+    if (!el) continue;
+    const html = teamInfoHtml(m, key, now);
+    if (html !== ui['lastInfo' + key]) {
+      el.innerHTML = html;
+      ui['lastInfo' + key] = html;
     }
   }
 }
@@ -958,6 +978,15 @@ const actions = {
     render();
   },
   'draft-clear-info': () => { ui.draft.info = null; render(); },
+  'set-color': (d) => {
+    const dr = ui.draft;
+    dr.colors = { ...(dr.colors || {}) };
+    if (d.v) dr.colors[d.team] = d.v; else delete dr.colors[d.team];
+    for (const k of ['A', 'B']) {
+      const el = document.getElementById('swatches-' + k);
+      if (el) el.innerHTML = swatches(k);
+    }
+  },
 
   // Calendrier hockey.be
   'cal-open': () => {
@@ -978,6 +1007,7 @@ const actions = {
     dr.format = it.format;
     dr.yellowDefaultSeconds = M.FORMATS[it.format].yellow;
     dr.info = { date: it.date, time: it.time, pool: it.pool, venue: it.venue, logoA: it.logoA, logoB: it.logoB, source: 'hockey.be' };
+    dr.colors = null; // couleurs automatiques d'après les logos des clubs
     ui.sheet = null;
     render();
     toast(`Format proposé : ${M.FORMATS[it.format].label}. Vérifie-le.`);
@@ -988,6 +1018,7 @@ const actions = {
   },
   'create': () => {
     if (!M.draftIsValid(ui.draft)) return;
+    ui.draft.colors = draftColors();
     const m = M.createMatchFromDraft(ui.draft);
     matches.push(m);
     commit(m);
@@ -1028,7 +1059,12 @@ const actions = {
   },
 
   // Événements
-  'goal': (d) => { ui.sheet = { kind: 'picker', team: d.team, title: 'Buteur', purpose: 'goal' }; renderSheet(); },
+  'goal': (d) => {
+    const m = currentMatch();
+    const team = d.team === 'A' ? m.teamA : m.teamB;
+    ui.sheet = { kind: 'picker', team: d.team, title: `But ${Colors.clubOf(team.name) || team.name}`, purpose: 'goal' };
+    renderSheet();
+  },
   'pick': (d) => {
     const m = currentMatch();
     const s = ui.sheet;
@@ -1036,25 +1072,25 @@ const actions = {
     if (s.purpose === 'goal') {
       M.addEvent(m, 'goal', { teamId: team.id, playerId: d.id || null });
       commit(m);
-      toast(`But ${team.name}`);
+      const num = M.playerNumberLabel(m, team.id, d.id || null);
+      toast(`But ${team.name}${num ? ' · ' + num : ''}`);
     }
     ui.sheet = null;
     renderSheet();
     tick();
   },
-  'team-event': (d) => {
-    ui.sheet = { kind: 'team', type: d.type, title: d.type === 'penaltyCorner' ? 'Penalty Corner' : 'Stroke' };
-    renderSheet();
-  },
-  'team-choose': (d) => {
+  // PC / stroke : bouton dans la colonne de l'équipe, pas d'écran de choix d'équipe
+  'team-direct': (d) => {
     const m = currentMatch();
     const team = d.team === 'A' ? m.teamA : m.teamB;
-    const type = ui.sheet.type;
-    M.addEvent(m, type, { teamId: team.id });
-    if (type === 'penaltyCorner') ui.pcEnd = Date.now() + M.pcSeconds(m) * 1000;
+    M.addEvent(m, d.type, { teamId: team.id });
+    if (d.type === 'penaltyCorner') {
+      ui.pcEnd = Date.now() + M.pcSeconds(m) * 1000;
+      ui.pcTeam = team.name;
+    }
     commit(m);
-    ui.sheet = null;
-    renderSheet();
+    navigator.vibrate?.(20);
+    toast(`${d.type === 'penaltyCorner' ? 'PC' : 'Stroke'} · ${team.name}`);
     tick();
   },
   'pc-close': () => {
@@ -1063,9 +1099,9 @@ const actions = {
     if (m) Sync.matchChanged(m, { dataChanged: false });
     tick();
   },
-  'card': () => {
+  'card': (d) => {
     const m = currentMatch();
-    ui.sheet = { kind: 'card', team: null, type: 'cardYellow', duration: m.yellowDefaultSeconds, playerId: null };
+    ui.sheet = { kind: 'card', team: d.team || null, type: 'cardYellow', duration: m.yellowDefaultSeconds, playerId: null };
     renderSheet();
   },
   'card-team': (d) => { ui.sheet.team = d.team; ui.sheet.playerId = null; renderSheet(); },
@@ -1216,6 +1252,8 @@ document.addEventListener('click', (e) => {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker', err));
 }
+
+Colors.loadClubColors().then(() => { if (ui.route.view === 'new') render(); });
 
 Sync.onChange(refreshSyncUi);
 Sync.init({

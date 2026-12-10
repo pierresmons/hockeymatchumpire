@@ -14,6 +14,10 @@ Version web (PWA) de HockeyMatchManager.
 | `manifest.webmanifest`, `icons/` | Installation sur l'écran d'accueil |
 | `sw.js` | Fonctionnement hors ligne |
 | `calendar.js` | Import des matchs depuis le calendrier hockey.be (fichier du robot Pronos Hockey) |
+| `colors.js` | Couleurs des équipes (d'après les logos des clubs, contraste, couleurs trop proches) |
+| `data/club-colors.json` | Couleurs des clubs, recalculées chaque lundi par la tâche GitHub |
+| `scripts/club_colors.py`, `.github/workflows/club-colors.yml` | Tâche GitHub « Couleurs des clubs » |
+| `vendor/fonts/` | Police Oswald (chiffres du chrono et du score), pour marcher hors ligne |
 | `config.js` | Adresse et clé publique du projet Supabase |
 | `sync.js` | Compte arbitre, synchro des matchs, partage et direct |
 | `suivi.html`, `suivi.js` | Page de suivi pour les parents (numéros uniquement) |
@@ -48,3 +52,9 @@ Puis ouvre http://localhost:8000 dans Safari.
 - L'appli demande à garder l'écran allumé pendant un match (si le navigateur le permet).
 - Le son ne fonctionne qu'après un premier tap dans l'appli.
 - Données stockées dans le navigateur. Safari peut effacer les données d'un site non installé après 7 jours sans visite : installe l'appli sur l'écran d'accueil.
+
+## Tâche « Couleurs des clubs »
+
+Le fichier de la tâche est rangé dans `github/workflows/club-colors.yml` (sans point : macOS cache les dossiers qui commencent par un point). GitHub l’attend dans `.github/workflows/`.
+Crée le fichier une fois à la main dans GitHub : Add file, Create new file, nom `.github/workflows/club-colors.yml`,
+colle le contenu du fichier, puis Commit. Ensuite : onglet Actions, « Couleurs des clubs », Run workflow.
