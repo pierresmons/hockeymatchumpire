@@ -96,8 +96,15 @@ function render() {
   let status;
   if (finished) status = '<span class="sv-status done">Terminé</span>';
   else if (notStarted) status = `<span class="sv-status">${m.info?.time ? 'Coup d\'envoi ' + esc(m.info.time) : 'À venir'}</span>`;
-  else if (m.clockIsRunning) status = `<span class="sv-status live"><span class="dot"></span>${clock}</span>`;
-  else status = `<span class="sv-status pause">Pause · ${clock}</span>`;
+  else if (m.clockIsRunning) status = '<span class="sv-status live"><span class="dot"></span>En direct</span>';
+  else status = '<span class="sv-status pause">Pause</span>';
+
+  // Chrono bien visible sous le score (sauf avant le coup d'envoi)
+  const clockHtml = notStarted ? '' : `
+    <div class="sv-clock ${finished ? 'done' : m.clockIsRunning ? 'live' : 'pause'}">
+      <span class="sv-clock-period">${finished ? 'Fin' : M.periodLabel(m)}</span>
+      ${finished ? '' : `<span class="sv-clock-time num">${M.formatMMSS(M.displayedSeconds(m, now))}</span>`}
+    </div>`;
 
   const pool = m.info?.pool ? m.info.pool.replace(/ (Indoor|Outdoor) - /, ' ').replace(/ - /g, ' ') : '';
   const tabs = M.scorePerPeriod(m).map((p, i) => {
@@ -182,15 +189,27 @@ function render() {
         <div class="sv-score num"><span style="color:${cA}">${score.a}</span><i>:</i><span style="color:${cB}">${score.b}</span></div>
         <div class="sv-team">${logo(m.info?.logoB, m.teamB.name, cB)}<span>${esc(m.teamB.name)}</span></div>
       </div>
+      ${clockHtml}
       <div class="sv-tabs" style="grid-template-columns: repeat(${M.totalPeriods(m)}, minmax(0, 1fr))">${tabs}</div>
       <div class="sv-band"><span style="background:${cA}"></span><span style="background:${cB}"></span></div>
     </header>
     <div class="sv-body">
-      ${pcHtml}
-      ${suspHtml}
-      <div class="sv-card sv-timeline">${rows || '<div class="sv-empty">Aucune action pour le moment</div>'}</div>
-      ${stats}
-      <div class="foot">${esc(foot)}${foot ? '<br>' : ''}${ui.connected ? 'Mise à jour en temps réel' : 'Reconnexion…'} · lecture seule</div>
+      <div class="sv-main">
+        ${pcHtml}
+        ${suspHtml}
+        <div class="sv-card sv-timeline">${rows || '<div class="sv-empty">Aucune action pour le moment</div>'}</div>
+      </div>
+      <aside class="sv-side">
+        ${stats}
+        <div class="sv-card sv-info">
+          <span class="sv-info-title">Infos du match</span>
+          ${when ? `<div><span class="hint">Date</span><b>${esc(when)}</b></div>` : ''}
+          ${m.info?.venue ? `<div><span class="hint">Lieu</span><b>${esc(m.info.venue)}</b></div>` : ''}
+          <div><span class="hint">Format</span><b>${esc((M.formatOf(m).indoor ? 'Indoor ' : 'Outdoor ') + M.formatOf(m).label)}</b></div>
+          <div><span class="hint">Direct</span><b>${ui.connected ? 'Mise à jour en temps réel' : 'Reconnexion…'}</b></div>
+        </div>
+        <div class="foot">${esc(foot)}${foot ? '<br>' : ''}${ui.connected ? 'Mise à jour en temps réel' : 'Reconnexion…'} · lecture seule</div>
+      </aside>
     </div>
   `;
 }

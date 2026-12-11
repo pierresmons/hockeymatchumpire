@@ -55,6 +55,6 @@ Puis ouvre http://localhost:8000 dans Safari.
 
 ## Tâche « Couleurs des clubs »
 
-Le fichier de la tâche est rangé dans `github/workflows/club-colors.yml` (sans point : macOS cache les dossiers qui commencent par un point). GitHub l’attend dans `.github/workflows/`.
-Crée le fichier une fois à la main dans GitHub : Add file, Create new file, nom `.github/workflows/club-colors.yml`,
-colle le contenu du fichier, puis Commit. Ensuite : onglet Actions, « Couleurs des clubs », Run workflow.
+Elle tourne sur GitHub (fichier `.github/workflows/club-colors.yml` du dépôt, créé à la main le 10/12/2026) et met à jour
+`data/club-colors.json` chaque lundi. Pour la relancer à la main : onglet Actions, « Couleurs des clubs », Run workflow.
+Le fichier de la tâche n'est pas dans ce dossier iCloud (macOS cache les dossiers qui commencent par un point) : la version de référence est celle de GitHub.

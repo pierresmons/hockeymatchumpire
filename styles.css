@@ -377,3 +377,57 @@ body.suivi #app { padding: 0 0 calc(14px + env(safe-area-inset-bottom)); gap: 12
 .sv-stat > div { display: flex; flex-direction: column; gap: 5px; align-items: center; }
 .sv-bar { display: flex; width: 100%; gap: 3px; }
 .sv-bar span { height: 6px; border-radius: 3px; }
+
+/* Page parents : mise en page grand écran (Mac, tablette en paysage) */
+.sv-main, .sv-side { display: contents; }
+.sv-info { display: none; }
+@media (min-width: 900px) {
+  body.suivi #app { max-width: 1180px; padding: 28px 32px 40px; gap: 24px; }
+  .sv-head { border-radius: 28px; padding: 26px 40px 0; gap: 18px; }
+  .sv-pool { font-size: 15px; }
+  .sv-status { font-size: 15px; padding: 6px 14px; }
+  .sv-status .dot { width: 9px; height: 9px; }
+  .sv-teams { gap: 24px; }
+  .sv-team { flex-direction: row; justify-content: center; gap: 18px; font-size: 22px; }
+  .sv-teams .sv-team:last-child { flex-direction: row-reverse; }
+  .sv-logo { width: 96px; height: 96px; border-radius: 22px; }
+  .sv-initials { font-size: 30px; }
+  .sv-score { gap: 18px; }
+  .sv-score span { font-size: 128px; }
+  .sv-score i { font-size: 52px; }
+  .sv-tabs { font-size: 15px; }
+  .sv-tabs span { padding: 14px 0; }
+  .sv-tabs span.cur { padding-bottom: 11px; }
+  .sv-band { height: 6px; margin: 0 -40px; }
+  .sv-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; padding: 0; align-items: start; }
+  .sv-main, .sv-side { display: flex; flex-direction: column; gap: 16px; }
+  .sv-side { position: sticky; top: 24px; }
+  .sv-pill { font-size: 15px; padding: 10px 18px; }
+  .sv-susp { font-size: 15px; padding: 12px 14px; }
+  .sv-timeline { padding: 16px 24px; font-size: 15px; }
+  .sv-row { grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); min-height: 48px; }
+  .sv-time { font-size: 13px; }
+  .sv-sep span { font-size: 12px; padding: 3px 14px; }
+  .sv-goal { padding: 6px 14px; }
+  .sv-stats { padding: 18px 20px; font-size: 15px; gap: 14px; }
+  .sv-stat { grid-template-columns: 28px minmax(0, 1fr) 28px; }
+  .sv-bar span { height: 8px; }
+  .sv-info { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; font-size: 14px; }
+  .sv-info-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-2); }
+  .sv-info div { display: flex; flex-direction: column; gap: 2px; }
+  .sv-side .foot { display: none; }
+}
+
+/* Chrono de la page parents, sous le score */
+.sv-clock { align-self: center; display: inline-flex; align-items: center; gap: 10px; background: #0B1F3A; color: #fff; border-radius: 14px; padding: 4px 14px 4px 6px; margin-top: -4px; }
+.sv-clock-period { font-size: 13px; font-weight: 800; background: #fff; color: #0B1F3A; border-radius: 8px; padding: 3px 9px; }
+.sv-clock-time { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 34px; font-weight: 600; line-height: 1.1; letter-spacing: 0.5px; }
+.sv-clock.pause { background: #FFF3E6; color: #7A3500; }
+.sv-clock.pause .sv-clock-period { background: #7A3500; color: #fff; }
+.sv-clock.done { padding: 6px 8px; }
+.sv-clock.done .sv-clock-period { font-size: 15px; }
+@media (min-width: 900px) {
+  .sv-clock { gap: 14px; border-radius: 18px; padding: 6px 22px 6px 8px; }
+  .sv-clock-period { font-size: 18px; padding: 4px 12px; border-radius: 10px; }
+  .sv-clock-time { font-size: 56px; }
+}
